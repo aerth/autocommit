@@ -13,18 +13,18 @@ Edit the prompt file how you want. YMMV.
 
 Edit `~/.config/git/autocommit.env` with your ollama host details.
 
-OLLAMA_HOST may be any OpenAI-compatible host. Script adds /v1/chat/completions path.
+LLM_HOST may be any OpenAI-compatible host. Script adds /v1/chat/completions path.
 
 ```bash
 # ~/.config/git/autocommit.env
-OLLAMA_MODEL=gemma4:12b
-OLLAMA_THINK=false
-OLLAMA_HOST=http://127.0.0.1:11434
+LLM_MODEL=gemma4:12b
+LLM_THINK=false
+LLM_HOST=http://127.0.0.1:11434
 # optional
 LLM_API_KEY=xx
 ```
 
-Need environment: OLLAMA_MODEL OLLAMA_HOST OLLAMA_THINK
+Need environment: LLM_MODEL LLM_HOST LLM_THINK
 
 ## usage
 
