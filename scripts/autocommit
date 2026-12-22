@@ -20,22 +20,22 @@ fi
 
 loadenv() {
 	## config from env
-	grep -q -s -e OLLAMA_MODEL -e OLLAMA_THINK ~/.config/git/autocommit.env &&
+	grep -q -s -e LLM_MODEL -e LLM_THINK ~/.config/git/autocommit.env &&
 		source ~/.config/git/autocommit.env
-	grep -q -s -e AC_OLLAMA_MODEL -e AC_OLLAMA_THINK .env && source .env
-	OLLAMA_HOST="${OLLAMA_HOST-"https://ollama.home.arpa"}"
+	grep -q -s -e AC_LLM_MODEL -e AC_LLM_THINK .env && source .env
+	LLM_HOST="${LLM_HOST-"https://ollama.home.arpa"}"
 	#LLM_MODEL="${LLM_MODEL-"gemma4:12b"}"
-	if [[ -z $OLLAMA_MODEL ]]; then
-		echo Error: Need OLLAMA_MODEL env 1>&2
+	if [[ -z $LLM_MODEL ]]; then
+		echo Error: Need LLM_MODEL env 1>&2
 		exit 3
 	fi
-	OLLAMA_MODEL="${OLLAMA_MODEL-"gemma4:26b"}"
-	OLLAMA_THINK=${OLLAMA_THINK:-false}
-	if [ "$OLLAMA_MODEL" = "gpt-oss:20b" ] && [ "${OLLAMA_THINK-off}" == "off" ]; then
-		OLLAMA_THINK=low
+	LLM_MODEL="${LLM_MODEL-"gemma4:26b"}"
+	LLM_THINK=${LLM_THINK:-false}
+	if [ "$LLM_MODEL" = "gpt-oss:20b" ] && [ "${LLM_THINK-off}" == "off" ]; then
+		LLM_THINK=low
 	fi
 	LLM_API_KEY="${LLM_API_KEY-"xx"}"
-	gumlog -l debug "MODEL=$OLLAMA_MODEL THINK=$OLLAMA_THINK"
+	gumlog -l debug "MODEL=$LLM_MODEL THINK=$LLM_THINK"
 	export GIT_AUTHOR_NAME=${GIT_AUTHOR_NAME-"${NAME-"developer"}"}
 	export GIT_AUTHOR_EMAIL=${GIT_AUTHOR_EMAIL-"${GIT_AUTHOR_NAME}@localhost"}
 	export GIT_COMMITTER_NAME=${GIT_COMMITTER_NAME-"${GIT_AUTHOR_NAME}"}
@@ -154,7 +154,7 @@ get_system_prompt_file() {
 		die "incompatible system prompt file found ($prompt_basename)" || return 42
 		return 42
 	}
-	#  gumlog -l warn "syspromptfile=$syspromptfile" 1>&2
+#	gumlog -l warn "syspromptfile=$syspromptfile" 1>&2
 	echo "$syspromptfile"
 }
 
@@ -187,21 +187,21 @@ generate_commit() {
 		loadenv || return $?
 		syspromptfile="${syspromptfile-"$(get_system_prompt_file)"}"
 	fi
-	[[ -n "$OLLAMA_MODEL" ]] || die "no OLLAMA_MODEL"
-	[[ -n "$OLLAMA_THINK" ]] || die "no OLLAMA_THINK"
-	[[ -n "$OLLAMA_HOST" ]] || die "no OLLAMA_HOST"
+	[[ -n "$LLM_MODEL" ]] || die "no LLM_MODEL"
+	[[ -n "$LLM_THINK" ]] || die "no LLM_THINK"
+	[[ -n "$LLM_HOST" ]] || die "no LLM_HOST"
 	if [[ ! -e $syspromptfile ]]; then
 		die "gen no system prompt file (copy it to ~/.config/git/autocommit.prompt.md)"
 	fi
 	grep -q -E 'DO.NOT.COMMIT' "$syspromptfile" || die "incompatible system prompt file"
 	LOGFILE_DEBUG_XX112=/dev/null
-	#echo "making think=$OLLAMA_THINK model=$OLLAMA_MODEL" 1>&2
+	#echo "making think=$LLM_THINK model=$LLM_MODEL" 1>&2
 
-	make_chatlist "$OLLAMA_MODEL" "$OLLAMA_THINK" 3<"$syspromptfile" 4<&0 | tee -a ${LOGFILE_DEBUG_XX112} |
+	make_chatlist "$LLM_MODEL" "$LLM_THINK" 3<"$syspromptfile" 4<&0 | tee -a ${LOGFILE_DEBUG_XX112} |
 		curl -4 -H "Authorization: Bearer ${LLM_API_KEY}" "${CURL_FLAGS[@]}" --json @- \
-			--url "${OLLAMA_HOST}/v1/chat/completions" \
+			--url "${LLM_HOST}/v1/chat/completions" \
 			-H 'Content-Type: application/json' || return $?
-	#echo "done making think=$OLLAMA_THINK model=$OLLAMA_MODEL" 1>&2
+	#echo "done making think=$LLM_THINK model=$LLM_MODEL" 1>&2
 }
 
 # make_diff returns 0 if diff available, prints diff to stdout
@@ -278,7 +278,7 @@ do_autocommit() {
 		return 42
 	}
 	### send api request (takes some time..)
-	json_input=$(make_diff_staged)
+	json_input=$(make_diff_staged|head -c 50000)
 	echo "$json_input" | gum format -t code -l diff 1>/dev/stderr
 	staged_files="$(git diff --name-only --cached | tr '\n' ' ')"
 	gumlog -l info "sending: ${#json_input} bytes for staged: $staged_files"
