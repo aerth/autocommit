@@ -100,6 +100,7 @@ do_ac() {
 	} | gum style --foreground=3 1>&2
 	for target in "${CHANGED[@]}"; do
 		do_commit "$target" || exit 1
+		git diff --exit-code || break
 	done
 	echo -n 'Done with commits: ' 1>&2
 	echo $commit_count
